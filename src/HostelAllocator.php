@@ -17,25 +17,26 @@ class HostelAllocator
      */
     public function allocateRoom(string $studentName, string $gender, int $year, array &$currentRooms): string
     {
-        // BUG 1: Case sensitive gender check might place 'm' in Female wing if not handled correctly
-        $wingPrefix = ($gender == 'M') ? 'M-' : 'F-';
+        // FIX 1: Handle case-insensitive gender by converting to uppercase
+        $genderUpper = strtoupper($gender);
+        $wingPrefix = ($genderUpper == 'M') ? 'M-' : 'F-';
         
         // Determine capacity based on year
-        // BUG 2: 3rd year is missing, defaults to 4, which violates 3rd year = 1 student rule
         $capacity = 4; 
         if ($year == 1) {
             $capacity = 4;
         } elseif ($year == 2) {
-            // BUG 3: Typo/Logic error, allowing 3 instead of 2
-            $capacity = 3; 
+            // FIX 3: Second year should have capacity of 2, not 3
+            $capacity = 2; 
+        } elseif ($year == 3) {
+            // FIX 2: Third year students get single rooms (capacity 1)
+            $capacity = 1;
         }
 
         // Find an existing room in the correct wing with available capacity
         foreach ($currentRooms as $roomId => $occupants) {
-            // BUG 4: strpos logic allows 'F-M-101' or similar edge cases, or just checks prefix poorly
-            // We should strictly check startsWith, but let's use a simpler bug:
-            // str_contains might mix up F-101 and M-1F-101, but let's just use str_starts_with incorrectly
-            if (strpos($roomId, $wingPrefix) !== false) {
+            // FIX 4: Use str_starts_with for strict prefix checking
+            if (str_starts_with($roomId, $wingPrefix)) {
                 if (count($occupants) < $capacity) {
                     $currentRooms[$roomId][] = $studentName;
                     return $roomId;
